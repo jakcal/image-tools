@@ -1,0 +1,255 @@
+.app {
+  max-width: 1126px;
+  margin: 0 auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+header {
+  padding: 48px 0 32px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 40px;
+  letter-spacing: -1.2px;
+  margin: 0 0 8px;
+}
+
+.subtitle {
+  color: var(--text);
+  font-size: 17px;
+  margin: 0;
+}
+
+/* Drop zone */
+.dropzone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  margin-bottom: 48px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  min-height: 340px;
+
+  &:hover,
+  &:has(:focus-visible) {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+}
+
+.dropzone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--text);
+}
+
+.dropzone-text {
+  font-size: 18px;
+  color: var(--text-h);
+  font-weight: 500;
+}
+
+.dropzone-hint {
+  font-size: 14px;
+}
+
+/* Workspace */
+.workspace {
+  display: flex;
+  gap: 32px;
+  flex: 1;
+  margin-bottom: 48px;
+  min-height: 0;
+
+  @media (max-width: 800px) {
+    flex-direction: column;
+  }
+}
+
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: var(--code-bg);
+  border-radius: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+
+.source-image {
+  max-width: 100%;
+  max-height: 70vh;
+  display: block;
+}
+
+/* Controls sidebar */
+.controls {
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  @media (max-width: 800px) {
+    width: 100%;
+  }
+}
+
+.control-group {
+  h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+}
+
+.preset-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.preset-btn {
+  padding: 6px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--mono);
+
+  &:hover {
+    border-color: var(--accent-border);
+    color: var(--text-h);
+  }
+
+  &.active {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+}
+
+.format-options {
+  display: flex;
+  gap: 6px;
+}
+
+.format-btn {
+  flex: 1;
+  padding: 8px 0;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: var(--mono);
+
+  &:hover {
+    border-color: var(--accent-border);
+    color: var(--text-h);
+  }
+
+  &.active {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+}
+
+.quality-value {
+  float: right;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.quality-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.quality-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.crop-dims {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--text-h);
+  margin: 0;
+  background: var(--code-bg);
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.crop-hint {
+  font-size: 14px;
+  color: var(--text);
+  margin: 0;
+}
+
+/* Buttons */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-download {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.88;
+  }
+}
+
+.btn-reset {
+  padding: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: var(--text);
+  }
+}
