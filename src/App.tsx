@@ -87,7 +87,9 @@ function App() {
         const a = document.createElement('a')
         a.href = url
         a.download = `${fileName || 'image'}.${FORMAT_EXT[format]}`
+        document.body.appendChild(a)
         a.click()
+        document.body.removeChild(a)
         URL.revokeObjectURL(url)
       },
       format,
@@ -105,6 +107,7 @@ function App() {
       setImageSrc(reader.result as string)
       setCrop(undefined)
       setCompletedCrop(undefined)
+      setAspect(undefined)
     }
     reader.readAsDataURL(file)
   }, [])
@@ -141,18 +144,18 @@ function App() {
   }, [])
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+    >
       <header>
         <h1>Image Tools</h1>
         <p className="subtitle">Crop, compress, and convert your images</p>
       </header>
 
       {!imageSrc ? (
-        <label
-          className="dropzone"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={handleDrop}
-        >
+        <label className="dropzone">
           <input
             type="file"
             accept="image/*"
