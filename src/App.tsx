@@ -1,7 +1,10 @@
 import { useState, useRef, useCallback } from 'react'
 import ReactCrop, { type Crop, type PixelCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
+import { scanQrCodes } from './qr'
 import './App.css'
+
+type QrCode = { id: string; value: string }
 
 type Format = 'image/png' | 'image/jpeg' | 'image/webp'
 
@@ -35,19 +38,64 @@ function App() {
   const [format, setFormat] = useState<Format>('image/png')
   const [quality, setQuality] = useState(80)
   const [aspect, setAspect] = useState<number | undefined>(undefined)
+  const [qrCodes, setQrCodes] = useState<QrCode[]>([])
+  const [scanning, setScanning] = useState(false)
+  const [scanNotice, setScanNotice] = useState('')
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const imgRef = useRef<HTMLImageElement>(null)
 
-  const onSelectFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const loadImage = useCallback((file: File) => {
     setFileName(file.name.replace(/\.[^.]+$/, ''))
     const reader = new FileReader()
     reader.onload = () => {
       setImageSrc(reader.result as string)
       setCrop(undefined)
       setCompletedCrop(undefined)
+      setAspect(undefined)
     }
     reader.readAsDataURL(file)
+  }, [])
+
+  const scanFiles = useCallback(async (files: File[]) => {
+    setScanning(true)
+    setScanNotice('')
+    try {
+      const results = await Promise.all(files.map(scanQrCodes))
+      const values = results.flat()
+      setQrCodes((prev) => {
+        const seen = new Set(prev.map((c) => c.value))
+        const added: QrCode[] = []
+        for (const value of values) {
+          if (seen.has(value)) continue
+          seen.add(value)
+          added.push({ id: crypto.randomUUID(), value })
+        }
+        return added.length ? [...prev, ...added] : prev
+      })
+      setScanNotice(values.length ? '' : 'No QR code found.')
+    } finally {
+      setScanning(false)
+    }
+  }, [])
+
+  const handleFiles = useCallback(
+    (fileList: FileList | null) => {
+      const files = Array.from(fileList ?? []).filter((f) => f.type.startsWith('image/'))
+      if (!files.length) return
+      loadImage(files[0])
+      void scanFiles(files)
+    },
+    [loadImage, scanFiles],
+  )
+
+  const handleCopy = useCallback((code: QrCode) => {
+    navigator.clipboard.writeText(code.value).then(
+      () => {
+        setCopiedId(code.id)
+        setTimeout(() => setCopiedId((id) => (id === code.id ? null : id)), 1500)
+      },
+      () => setScanNotice('Could not copy to the clipboard.'),
+    )
   }, [])
 
   const handleDownload = useCallback(() => {
@@ -97,20 +145,13 @@ function App() {
     )
   }, [completedCrop, format, quality, fileName])
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    const file = e.dataTransfer.files[0]
-    if (!file || !file.type.startsWith('image/')) return
-    setFileName(file.name.replace(/\.[^.]+$/, ''))
-    const reader = new FileReader()
-    reader.onload = () => {
-      setImageSrc(reader.result as string)
-      setCrop(undefined)
-      setCompletedCrop(undefined)
-      setAspect(undefined)
-    }
-    reader.readAsDataURL(file)
-  }, [])
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      handleFiles(e.dataTransfer.files)
+    },
+    [handleFiles],
+  )
 
   const handlePreset = useCallback((preset: typeof CROP_PRESETS[number]) => {
     setAspect(preset.aspect)
@@ -141,6 +182,7 @@ function App() {
     setCompletedCrop(undefined)
     setFileName('')
     setAspect(undefined)
+    setScanNotice('')
   }, [])
 
   return (
@@ -151,7 +193,7 @@ function App() {
     >
       <header>
         <h1>Image Tools</h1>
-        <p className="subtitle">Crop, compress, and convert your images</p>
+        <p className="subtitle">Crop, compress, convert, and read QR codes</p>
       </header>
 
       {!imageSrc ? (
@@ -159,7 +201,8 @@ function App() {
           <input
             type="file"
             accept="image/*"
-            onChange={onSelectFile}
+            multiple
+            onChange={(e) => handleFiles(e.target.files)}
             hidden
           />
           <div className="dropzone-content">
@@ -169,7 +212,7 @@ function App() {
               <path d="m21 15-5-5L5 21" />
             </svg>
             <span className="dropzone-text">Drop an image here or click to upload</span>
-            <span className="dropzone-hint">Supports PNG, JPEG, WebP, and more</span>
+            <span className="dropzone-hint">QR codes are decoded automatically</span>
           </div>
         </label>
       ) : (
@@ -261,6 +304,47 @@ function App() {
             </div>
           </aside>
         </div>
+      )}
+
+      {(scanning || scanNotice || qrCodes.length > 0) && (
+        <section className="qr-panel">
+          <div className="qr-header">
+            <h2>QR codes {qrCodes.length > 0 && <span className="qr-count">{qrCodes.length}</span>}</h2>
+            {qrCodes.length > 0 && (
+              <button className="qr-clear" onClick={() => setQrCodes([])}>
+                Clear all
+              </button>
+            )}
+          </div>
+
+          {scanning && <p className="qr-status">Scanning…</p>}
+          {!scanning && scanNotice && <p className="qr-status">{scanNotice}</p>}
+
+          <ul className="qr-list">
+            {qrCodes.map((code) => (
+              <li key={code.id} className="qr-item">
+                {/^https?:\/\//i.test(code.value) ? (
+                  <a className="qr-value" href={code.value} target="_blank" rel="noreferrer noopener">
+                    {code.value}
+                  </a>
+                ) : (
+                  <span className="qr-value">{code.value}</span>
+                )}
+                <div className="qr-item-actions">
+                  <button className="qr-btn" onClick={() => handleCopy(code)}>
+                    {copiedId === code.id ? 'Copied' : 'Copy'}
+                  </button>
+                  <button
+                    className="qr-btn qr-btn-danger"
+                    onClick={() => setQrCodes((prev) => prev.filter((c) => c.id !== code.id))}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   )
